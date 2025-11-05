@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - "release/*"
+  pull_request:
+    branches:
+      - main
+      - develop
+  workflow_dispatch:
+
+jobs:
+  tests:
+    name: Lint and Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements-dev.txt ]; then
+            python -m pip install -r requirements-dev.txt
+          fi
+
+      - name: Run tests
+        run: |
+          if [ -d tests ]; then
+            pytest --maxfail=1 --disable-warnings
+          else
+            echo "No tests directory found. Skipping."
+          fi
+
+  build-container:
+    name: Build Container
+    needs: tests
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    env:
+      REGISTRY_URL: ${{ secrets.REGISTRY_URL }}
+      REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+      REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: |
+          if [ ! -f Dockerfile ]; then
+            echo "Dockerfile not found. Skipping image build."
+            exit 0
+          fi
+          docker build -t trading-bot-ci:latest .
+
+      - name: Push Docker image (optional)
+        run: |
+          if [ -z "$REGISTRY_URL" ] || [ -z "$REGISTRY_USERNAME" ] || [ -z "$REGISTRY_PASSWORD" ]; then
+            echo "Registry secrets missing. Skipping push step."
+            exit 0
+          fi
+          IMAGE_TAG="$REGISTRY_URL/${{ github.repository }}:${{ github.sha }}"
+          echo "$REGISTRY_PASSWORD" | docker login "$REGISTRY_URL" -u "$REGISTRY_USERNAME" --password-stdin
+          docker tag trading-bot-ci:latest "$IMAGE_TAG"
+          docker push "$IMAGE_TAG"

@@ -1,0 +1,10 @@
+README.md
+pyproject.toml
+src/trading_bot.egg-info/PKG-INFO
+src/trading_bot.egg-info/SOURCES.txt
+src/trading_bot.egg-info/dependency_links.txt
+src/trading_bot.egg-info/requires.txt
+src/trading_bot.egg-info/top_level.txt
+src/tradingbot/__init__.py
+src/tradingbot/__main__.py
+tests/test_placeholder.py
