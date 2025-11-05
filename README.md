@@ -29,3 +29,24 @@ Esta imagen puede tardar unos minutos en actualizarse.
 
 * for PXT/microbit
 <script src="https://makecode.com/gh-pages-embed.js"></script><script>makeCodeRender("{{ site.makecode.home_url }}", "{{ site.github.owner_name }}/{{ site.github.repository_name }}");</script>
+
+## CI/CD del bot de trading
+
+Este repositorio también aloja el código base del bot de trading autónomo. La
+integración continua se ejecuta mediante GitHub Actions en `.github/workflows/ci.yml` y
+realiza lo siguiente:
+
+* instala el proyecto y las dependencias de desarrollo (`requirements-dev.txt`)
+* ejecuta la batería de pruebas con `pytest`
+* construye opcionalmente una imagen Docker en cada `push` a `main` y la publica si se
+  configuran los secretos del registro
+
+### Configuración de despliegue
+
+Defina los siguientes secretos en la configuración del repositorio para habilitar la
+publicación de la imagen:
+
+* `REGISTRY_URL`: URL base del registro (por ejemplo `ghcr.io` o `registry.hub.docker.com`)
+* `REGISTRY_USERNAME` y `REGISTRY_PASSWORD`: credenciales con permisos de push
+
+Si los secretos no están presentes, el workflow construirá la imagen pero omitirá el push.
